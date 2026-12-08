@@ -1,0 +1,21 @@
+name: prova-artifact
+on:
+  push:
+    branches: ['claude/vda-ortofoto-2024-p3qlxk']
+    paths: ['.github/workflows/prova-artifact.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: orto-probe
+          path: got
+          repository: lennygr/vda-3d
+          run-id: 48173506176
+          github-token: ${{ github.token }}
+      - run: ls -la got; wc -l got/*.txt
