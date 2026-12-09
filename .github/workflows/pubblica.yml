@@ -1,0 +1,37 @@
+name: pubblica
+# Copies the pyramid (artifact orto-tiles of an orto-piramide run in lennygr/vda-3d) into this repository.
+on:
+  push:
+    branches: ['claude/vda-ortofoto-2024-p3qlxk']
+    paths: ['.github/workflows/pubblica.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  PIRAMIDE_RUN: '48192175158'
+  TARGET: 'claude/vda-ortofoto-2024-p3qlxk'
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TARGET }}', fetch-depth: 1 }
+      - uses: actions/download-artifact@v4
+        with: { name: orto-tiles, path: /tmp/a, repository: lennygr/vda-3d, run-id: '${{ env.PIRAMIDE_RUN }}', github-token: '${{ github.token }}' }
+      - name: Sostituisci la piramide
+        run: |
+          rm -rf orto.json [0-9]*
+          tar -xf /tmp/a/orto-tiles.tar -C . && rm -rf /tmp/a
+          find . -type f -size +100M | grep -v '^./.git/' | head
+          tot=$(du -sm --apparent-size --exclude=.git . | cut -f1); echo "MB: $tot"
+          [ "$tot" -lt 1000 ] || { echo "Troppo grande per GitHub Pages"; exit 1; }
+      - name: Commit e push (un livello per volta)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          for k in $(ls -d [0-9]* | sort -n); do
+            git add -A $k && git commit -qm "Ortofoto 2024: livello $k" && git push -q origin HEAD:$TARGET
+          done
+          git add -A . && git commit -qm "Ortofoto 2024: indice e pulizia" && git push -q origin HEAD:$TARGET || true
+          git log --oneline | head -15
