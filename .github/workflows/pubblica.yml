@@ -8,8 +8,8 @@ permissions:
   contents: write
   actions: read
 env:
-  PIRAMIDE_RUN: '48192175158'
-  TARGET: 'claude/vda-ortofoto-2024-p3qlxk'
+  PIRAMIDE_RUN: '48230481508'
+  TARGET: 'main'
 jobs:
   pubblica:
     runs-on: ubuntu-latest
@@ -21,6 +21,7 @@ jobs:
         with: { name: orto-tiles, path: /tmp/a, repository: lennygr/vda-3d, run-id: '${{ env.PIRAMIDE_RUN }}', github-token: '${{ github.token }}' }
       - name: Sostituisci la piramide
         run: |
+          git fetch -q --depth 1 origin $GITHUB_REF_NAME && git checkout FETCH_HEAD -- README.md .nojekyll
           rm -rf orto.json [0-9]*
           tar -xf /tmp/a/orto-tiles.tar -C . && rm -rf /tmp/a
           find . -type f -size +100M | grep -v '^./.git/' | head
